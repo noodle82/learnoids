@@ -2349,7 +2349,7 @@ const trails = {
   garden:{ name:'Glow Garden', skill:'Share equally', desc:'Give every planter the same number of seeds.', colour:'#bcce79', icon:'✦' },
   hatch:{ name:'Hatchery Helper', skill:'Make equal groups', desc:'Fill nests and find out how many you need.', colour:'#ebb98c', icon:'●' },
   echo:{ name:'Crystal Caves', skill:'Link multiplication and division', desc:'Read crystal rows in three different ways.', colour:'#b9c5e9', icon:'◆' },
-  ferry:{ name:'Tidepool Ferry', skill:'Make sense of remainders', desc:'Pack eggs, ferry Divoids and share mooncakes.', colour:'#8dd8c6', icon:'≈' },
+  ferry:{ name:'Tidepool Ferry', skill:'Make sense of remainders', desc:'Send full boxes of eggs across the water and count what stays ashore.', colour:'#8dd8c6', icon:'≈' },
   works:{ name:'Moonberry Mill', skill:'Short division', desc:'Pack moonberries into baskets or try the written method.', colour:'#cf99bd', icon:'●' },
   busstop:{ name:'Bus Stop', skill:'Group dots to divide', desc:'Circle equal groups and carry the leftovers to the next digit.', colour:'#efaa81', icon:'÷' },
   longdivision:{ name:'Long Division', skill:'Divide by a two-digit number', desc:'Divide, multiply, subtract and bring down the next digit.', colour:'#a1c6d8', icon:'÷' },
@@ -2546,17 +2546,15 @@ function makeProblem(id,layer,serial){
       break;
     }
     case 'ferry':{
-      const variant=serial%3, divisor=layer===1?pick([4,5,8,10]):4;
-      const quotient=serial<3?4:rand(2,8), remainder=serial<3?1:rand(1,divisor-1);
-      total=divisor*quotient+remainder;
-      const base=quotient+' r '+remainder, asFraction=String(quotient)+' '+remainder+'/'+divisor;
-      const stories=[
-        ['Pack '+total+' glow eggs into boxes of '+divisor+'. How many full boxes can you send, and how many eggs are left?',base,'Enter boxes r leftover', 'Only full boxes can be sent. The leftover eggs stay behind.'],
-        ['Get '+total+' Divoids across the river. The ferry holds '+divisor+' per trip. How many trips will take everyone across?',String(quotient+1),'Enter the number of trips','The last '+remainder+' still need a trip. Add one trip after loading the full ferries.'],
-        ['Share '+total+' mooncakes equally among '+divisor+' Divoids. How much does each get?',asFraction,'Enter a mixed number or exact decimal','Share the leftover '+remainder+' mooncake'+(remainder===1?'':'s')+' equally too. Each Divoid gets '+remainder+'/'+divisor+' more.']
-      ];
-      const [text,answer,label,note]=stories[variant];
-      q={...q,total,group:divisor,size:quotient,answer,text,label,hint:divisor+' × '+quotient+' = '+(total-remainder)+', with '+remainder+' left. '+note,equation:divide(total,divisor),kind:variant===2?'fraction':variant===0?'remainder':'integer',exact:total/divisor,action:layer===0?'ferry':null,variant,remainder};
+      const examples=[[17,4],[14,3],[22,5],[26,6],[19,4]];
+      const [eggs,divisor]=(layer===0&&examples[serial])||[0,layer===1?pick([4,5,8,10]):rand(3,6)];
+      total=eggs||divisor*rand(2,6)+rand(1,divisor-1);
+      const boxes=Math.floor(total/divisor), left=total%divisor;
+      q={...q,total,group:divisor,size:boxes,answer:boxes+' r '+left,
+        text:'Pack '+total+' glow eggs into boxes of '+divisor+'. How many full boxes can you send, and how many eggs are left?',
+        label:'Full boxes r leftover eggs',
+        hint:divisor+' × '+boxes+' = '+(total-left)+', with '+left+' left. The leftover eggs stay ashore.',
+        equation:divide(total,divisor),kind:'remainder',action:layer===0?'ferry':null};
       break;
     }
     case 'works':
@@ -2582,18 +2580,12 @@ function fresh(types,layer,serial,previous){
   return q;
 }
 function isCorrect(input,q){
-  const value=input.trim().toLowerCase().replace(',', '.');
+  const value=input.trim().toLowerCase();
   if(q.kind==='remainder'){
     const a=value.match(/^(\d+)\s*(?:(?:r(?:emainder)?|\s)\s*(\d+))?$/);
     const b=q.answer.split(' r ').map(Number);
     return !!a&&Number(a[1])===b[0]&&Number(a[2]||0)===b[1];
   }
-  if(q.kind==='fraction'){
-    const f=value.match(/^(?:(\d+)\s+)?(\d+)\s*\/\s*([1-9]\d*)$/);
-    if(f) return ((Number(f[1]||0)*Number(f[3])+Number(f[2]))*q.group)===q.total*Number(f[3]);
-    return /^\d+(\.\d+)?$/.test(value)&&Math.abs(Number(value)-q.exact)<1e-9;
-  }
-  if(q.kind==='decimal') return /^\d+(\.\d+)?$/.test(value)&&Math.abs(Number(value)-q.exact)<1e-9;
   return /^\d+$/.test(value)&&Number(value)===Number(q.answer);
 }
 function startProblem(id,layer,types,serial,previous,round,digitCount=2){
@@ -2657,9 +2649,6 @@ function holderArt(planter){
   if(planter)return '<svg viewBox="0 0 100 64" aria-hidden="true"><ellipse cx="50" cy="49" rx="35" ry="8" fill="#62513b" opacity=".15"/><path d="M17 30h66L74 55H26Z" fill="#bb7859"/><path d="M22 37h56l-3 8H25Z" fill="#e2a680"/><ellipse cx="50" cy="30" rx="35" ry="11" fill="#e7a781"/><ellipse cx="50" cy="30" rx="29" ry="7" fill="#775448"/><path d="M15 33q33 10 70 0l-3 7q-31 9-64 0Z" fill="#ce8d68"/></svg>';
   return '<svg viewBox="0 0 100 64" aria-hidden="true"><ellipse cx="51" cy="50" rx="38" ry="8" fill="#62513b" opacity=".15"/><path d="M9 33c5 18 19 22 41 23 21 0 36-7 41-23" fill="#b37d54"/><ellipse cx="50" cy="33" rx="42" ry="15" fill="#d3a872"/><ellipse cx="50" cy="33" rx="33" ry="9" fill="#745743"/><path d="M14 37c24 14 50 14 72-1M17 42q26 13 62 0M23 48q25 10 52-2M15 25q15-10 29-9m11 0q18 1 29 11M14 38 4 44m79-9 13 4M24 43l-7 8m48-6 12 7" stroke="#efd0a0" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M9 35q27 16 60 9m-36 6q30 5 50-11" stroke="#966344" stroke-width="2" fill="none" stroke-linecap="round"/></svg>';
 }
-function riverArt(moving){
-  return '<svg class="river-crossing" viewBox="0 0 320 77" aria-hidden="true"><path d="M0 0h320v77H0z" fill="#9fcbd1"/><path d="M0 0h66L48 77H0ZM250 0h70v77h-56Z" fill="#9bb88c"/><path d="M65 25h175m-174 25h175" stroke="#d5e7e6" stroke-dasharray="20 12" stroke-linecap="round" stroke-width="3"/><g class="'+(moving?'boat-crossing':'')+'"><path d="M37 49h55L81 61H48Z" fill="#955d46"/><path d="M62 48V12l25 31Z" fill="#fee4b5"/><path d="M62 12v37" stroke="#775448" stroke-width="3"/></g></svg>';
-}
 function cargoCrate(x,y,eggCount,loading){
   const columns=Math.ceil(eggCount/2);
   const spacing=21/columns;
@@ -2710,7 +2699,7 @@ function ferryCargo(q){
 }
 function sailCargo(){
   const active=game,q=active.q;
-  if(q.action!=='ferry'||q.variant!==0||active.steps!==q.size||active.cargoTrip)return;
+  if(q.action!=='ferry'||active.steps!==q.size||active.cargoTrip)return;
   active.cargoTrip='sailing';chime([330,440]);render(true);
   setTimeout(()=>{
     if(game!==active||game.q!==q)return;
@@ -2781,21 +2770,7 @@ function activity(q){
     const groups=game.steps%2?q.size:q.group, per=game.steps%2?q.group:q.size;
     return '<div class="array-model"><div class="actions"><button class="quiet" id="flip-array">Turn the array ↻</button><strong>'+groups+' rows of '+per+'</strong></div><div class="'+(game.animate==='array'?'array-turned':'')+'">'+Array.from({length:groups},(_,i)=>'<div class="array-row"><span>'+String(i+1)+'</span>'+pieces('crystal',per)+'</div>').join('')+'</div></div>'+modelTip('The number of crystals stays the same when the rows and columns swap.');
   }
-  if(q.action==='ferry'){
-    if(q.variant===0)return ferryCargo(q);
-    const max=q.size+(q.variant===1?1:0);
-    const waiting=Math.max(0,q.total-game.steps*q.group);
-    const token=['egg','person','cake'][q.variant];
-    const units=['boxes','trips','rounds'][q.variant];
-    const action=['Pack a box','Send the ferry','Share a round'][q.variant];
-    const groups=Array.from({length:game.steps},(_,i)=>{
-      const n=Math.min(q.group,q.total-i*q.group);
-      return '<div class="delivered"><span>'+['Box','Trip','Round'][q.variant]+' '+(i+1)+'</span>'+pieces(token,n)+'</div>';
-    }).join('');
-    return '<div class="ferry-model">'+(q.variant===1?riverArt(game.animate==='ferry'):'')+'<div class="supply"><div><strong>'+game.steps+' '+units+' · '+waiting+' waiting</strong>'+pieces(token,waiting)+'</div></div><div class="actions"><button class="quiet" id="ferry-step" '+(game.steps>=max?'disabled':'')+'>'+action+' →</button></div><div class="delivered-grid">'+groups+'</div></div>'+
-      (q.variant===2&&waiting===1&&game.steps===max?'<div class="cake-model"><div class="cake-cut" role="img" aria-label="One mooncake divided into four equal quarters"></div><p>One mooncake is left. Cut it into four equal pieces and give one piece to each Divoid.</p></div>':'')+
-      (q.variant===1&&game.steps===max?modelTip('Everyone made it across. Look at the last trip.'):'');
-  }
+  if(q.action==='ferry')return ferryCargo(q);
   if(q.sheet)return worksheetMarkup(q.sheet,game.animate==='bus-circle');
   if(q.pad)return drawingPadMarkup(q,game.drawing,game.ink);
   return '<div class="trail-note"><span aria-hidden="true">'+trails[q.id].icon+'</span><p>Try this one on your own.'+(game.id==='run'?'':' A clue is there if you need it.')+'</p></div>';
@@ -3066,7 +3041,7 @@ document.addEventListener('click',event=>{
   if(target.id==='sail-cargo'){sailCargo();return;}
   if(target.id==='ferry-step'){
     game.steps++;game.animate='ferry';chime();render(true);
-    (el('ferry-step')?.disabled?null:el('ferry-step')||el('sail-cargo'))?.focus({preventScroll:true});
+    (el('ferry-step')||el('sail-cargo'))?.focus({preventScroll:true});
     document.querySelector('.delivered:last-child')?.classList.add('just-delivered');return;
   }
   if(target.id==='undo-bins'){game.bins=[];game.usedPieces.clear();render(true);return;}
@@ -3088,8 +3063,6 @@ function practiceCue(q){
       return 'Fill one nest with '+q.size+' eggs, then move on to the next.';
     case 'echo':return 'Think of the times table. What can you multiply by '+(q.total/Number(q.answer))+' to make '+q.total+'?';
     case 'ferry':
-      if(q.variant===1)return 'A partly full ferry still counts as a trip.';
-      if(q.variant===2)return 'Share the whole mooncakes first. Then share what’s left.';
       if(game.cargoTrip==='sailing')return 'Watch what stays on shore as the ferry leaves.';
       if(game.cargoTrip==='gone')return 'Count the full boxes first. The eggs on shore are your remainder.';
       return game.steps===q.size?'Ready to sail! Tap Send the ferry to see what’s left.':'Fill each box with '+q.group+' eggs. Only full boxes go on the ferry.';
@@ -3116,8 +3089,6 @@ function answerClue(q){
     case 'hatch':return 'Count the nests you filled. The eggs in one nest tell you the group size.';
     case 'echo':return 'Try counting in '+(q.total/Number(q.answer))+'s until you reach '+q.total+'. How many jumps did you make?';
     case 'ferry':
-      if(q.variant===1)return 'Count one trip for every full ferry. If anyone is left on shore, add one more trip.';
-      if(q.variant===2)return 'Count the whole mooncakes each Divoid gets. If one is left, split it into equal pieces.';
       return 'Write the number of full boxes, then r, then the number of eggs left on land.';
     default:return q.hint;
   }
@@ -3150,7 +3121,7 @@ function gameView(id){
   const nextButton=spotComplete?(game.petEarned&&petInvitations()?'<a class="primary" href="#pets">Meet your pet →</a><a class="quiet" href="#map">Back to Planet Moz</a>':'<a class="primary" href="#map">Back to Planet Moz →</a>')+'<button type="button" class="quiet" id="next">Extra practice</button>':'<button type="button" class="primary" id="next">Next challenge →</button>';
   const answer=()=>{
     if(q.sheet)return written+'<div class="actions">'+(game.done?nextButton:'<button class="quiet" id="skip">Try a different calculation →</button>')+'</div>';
-    const mode=q.kind==='remainder'||q.kind==='fraction'?'text':q.kind==='decimal'?'decimal':'numeric';
+    const mode=q.kind==='remainder'?'text':'numeric';
     const controls=game.motion?'<span class="cave-status" role="status">'+(game.motion==='jump'?'Jumping to the next ledge…':'The Divoid is tumbling…')+'</span>':game.done?nextButton:'<button class="primary" type="submit">'+(running?'Make the jump →':'Check answer')+'</button>'+(running?'':'<button class="quiet" type="button" id="hint">Show a clue</button><button class="quiet" type="button" id="skip">Skip</button>');
     return '<form id="answer-form" class="panel-answer"><div class="answer-row"><label for="answer"><span class="answer-label">'+(q.label||'My answer')+'</span><input id="answer" type="text" inputmode="'+mode+'" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="22" '+(game.done?'disabled':'')+'></label></div><div class="actions">'+controls+'</div></form>';
   };
